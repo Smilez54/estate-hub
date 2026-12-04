@@ -1,0 +1,13 @@
+{
+  "//": "Editor type-checking (VS Code Pylance). The Python code lives in backend/ and uses its .venv.",
+  "venvPath": "backend",
+  "venv": ".venv",
+  "include": ["backend"],
+  "exclude": ["**/node_modules", "**/__pycache__", "backend/.venv", "backend/media"],
+  "executionEnvironments": [{ "root": "backend" }],
+  "typeCheckingMode": "basic",
+  "reportAttributeAccessIssue": "none",
+  "reportOptionalMemberAccess": "none",
+  "reportIncompatibleVariableOverride": "none",
+  "reportIncompatibleMethodOverride": "none"
+}

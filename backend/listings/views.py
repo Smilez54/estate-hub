@@ -11,7 +11,6 @@ from django.db.models import (
     Min,
     OuterRef,
     Q,
-    QuerySet,
     Subquery,
     Value,
     When,
@@ -106,7 +105,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         if is_realtor(user):
-            serializer.save(realtor=getattr(user, "realtor_profile"))
+            serializer.save(realtor=user.realtor_profile)
         elif "realtor" not in serializer.validated_data:
             raise ValidationError({"realtor_id": "Choose the realtor for this listing."})
         else:
@@ -116,7 +115,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_staff:
             # Realtors cannot reassign a listing to someone else.
-            serializer.save(realtor=getattr(user, "realtor_profile"))
+            serializer.save(realtor=user.realtor_profile)
             return
         listing = serializer.save()
         if listing.realtor.user_id != user.pk:

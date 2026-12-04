@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
-import { NIGERIAN_STATES, PROPERTY_TYPES } from "../format";
+import { PROPERTY_TYPES, US_STATES } from "../format";
 import { EMPTY_LISTING, amenitySlugs, checkImage, toFormData, toFormValues, validateListing } from "../listingForm";
 
 const LocationPicker = lazy(() => import("../map/LocationPicker"));
@@ -134,7 +134,7 @@ export default function ListingForm() {
           <Field label="Listing type">
             <select name="purpose" value={values.purpose} onChange={update}>
               <option value="sale">For sale</option>
-              <option value="rent">For rent (price per year)</option>
+              <option value="rent">For rent (price per month)</option>
             </select>
           </Field>
           <Field label="Title">
@@ -149,8 +149,8 @@ export default function ListingForm() {
               ))}
             </select>
           </Field>
-          <Field label={values.purpose === "rent" ? "Rent per year (₦)" : "Price (₦)"}>
-            <input name="price" type="number" min="0" step="1000" required value={values.price} onChange={update} />
+          <Field label={values.purpose === "rent" ? "Rent per month ($)" : "Price ($)"}>
+            <input name="price" type="number" min="0" step="1" required value={values.price} onChange={update} />
           </Field>
         </div>
         <Field label="Description">
@@ -169,9 +169,9 @@ export default function ListingForm() {
               <option value="" disabled>
                 Choose a state
               </option>
-              {NIGERIAN_STATES.map((st) => (
+              {US_STATES.map((st) => (
                 <option key={st} value={st}>
-                  {st === "Abuja" ? "Abuja (FCT)" : st}
+                  {st}
                 </option>
               ))}
             </select>
@@ -210,7 +210,7 @@ export default function ListingForm() {
           {[
             ["bedrooms", "Bedrooms"],
             ["bathrooms", "Bathrooms"],
-            ["garage", "Garage spaces"],
+            ["garage", "Parking spaces"],
           ].map(([name, label]) => (
             <Field key={name} label={label}>
               <input name={name} type="number" min="0" value={values[name]} onChange={update} />

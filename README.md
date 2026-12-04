@@ -1,12 +1,12 @@
 # EstateHub
 
-A full-stack property marketplace for Nigeria. Home seekers search, save and enquire about homes for sale and rent. Verified agents list and manage properties. Admins moderate everything from a live console. Changes reach every open browser instantly over WebSockets.
+A full-stack property marketplace for the United States. Home seekers search, save and enquire about homes for sale and rent. Verified agents list and manage properties. Admins moderate everything from a live console. Changes reach every open browser instantly over WebSockets.
 
 **Stack:** Python 3.12 · Django 5.1 · Django REST Framework · Django Channels (WebSockets) · PostgreSQL 16 · JWT auth · React 18 (Vite) · Framer Motion · Leaflet + OpenStreetMap · Pytest · Vitest · Docker · GitHub Actions
 
 No API keys, accounts or paid services are needed to run it.
 
-<!-- Add screenshots or a GIF here, e.g. docs/search.png, docs/listing.png, docs/console.png -->
+**Live demo:** coming soon. *The live demo runs the commercial edition; this repository contains the core app.*
 
 ## Contents
 
@@ -19,12 +19,13 @@ No API keys, accounts or paid services are needed to run it.
 - [Real-time events](#real-time-events)
 - [Security](#security)
 - [Configuration](#configuration)
+- [Screenshots](#screenshots)
 - [Roadmap](#roadmap)
 
 ## Features
 
 ### For home seekers
-- **Buy or rent:** switch between homes for sale and rentals. Rents are shown per year, as Nigerian rents are quoted.
+- **Buy or rent:** switch between homes for sale and rentals. Rents are shown per month.
 - **Search that fits a property site:** dropdowns built from real data (states and areas with listing counts, narrowing to the chosen state), a two-handle price slider on a logarithmic scale, bedroom buttons, "must-have" amenities and sorting. Filters apply as you change them and live in the URL, so any search can be shared.
 - **Compact on desktop, a drawer on mobile:** a single-row filter bar with pop-out panels on desktop. On phones, a side drawer with a live "Show 12 properties" count.
 - **Maps:** a list-and-map split view with price-tag pins that highlight together with the matching card, a "Search this area" button after panning, and **Near me**, which sorts results by distance with a radius filter.
@@ -74,7 +75,6 @@ backend/   Django + DRF + Channels
   console/     staff-only API for the admin console
   realtime/    WebSocket consumer and model-signal → event broadcasting
   tests/       Pytest suite (REST, WebSockets, signals, seed)
-scripts/   generate_demo_images.py (illustrated demo photos)
 ```
 
 **How the frontend and backend connect:** React calls JSON endpoints under `/api/` with `fetch`. In development, Vite proxies `/api`, `/media` and `/ws` to Django, so the browser sees one site. After login, the JWT access token goes in the `Authorization` header of every request. For WebSockets, it's sent as the first message rather than in the URL, so tokens never appear in logs.
@@ -83,7 +83,7 @@ Design choices worth noting:
 - **Querysets scoped to the user.** People only ever see their own inquiries, drafts and saved homes, even if they guess IDs.
 - **Events after commit.** WebSocket events fire only after the database transaction commits, so clients never refetch data that isn't saved yet. Payloads are tiny, and clients refetch details over REST.
 - **Distance search without PostGIS.** An equirectangular approximation in plain SQL is accurate to well under 1% at city scale and runs on SQLite and PostgreSQL.
-- **Logarithmic price slider.** It gives real room at both ₦1M rents and ₦250M duplexes.
+- **Logarithmic price slider.** It gives real room at both $1,500 rents and $1.5M homes.
 - **N+1 avoided.** The API uses `select_related`/`prefetch_related`, and the "is saved" flag is loaded once per request rather than once per row.
 
 ## Run it
@@ -94,9 +94,11 @@ Design choices worth noting:
 # Backend (uses SQLite when POSTGRES_DB is not set)
 cd backend
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+# Activate: macOS/Linux: source .venv/bin/activate
+#           Windows PowerShell: .\.venv\Scripts\Activate.ps1
+#           Windows cmd.exe:    .venv\Scripts\activate.bat
 pip install -r requirements-dev.txt
-export DJANGO_DEBUG=true             # Windows: set DJANGO_DEBUG=true
+# Set DJANGO_DEBUG=true (Windows cmd.exe: set DJANGO_DEBUG=true)
 python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver           # ASGI via Daphne, so WebSockets work
@@ -123,21 +125,21 @@ docker compose exec backend python manage.py seed_demo
 
 ## Demo accounts
 
-`seed_demo` loads 8 illustrated listings (6 for sale, 2 to rent, all with amenities and map pins) shared between 2 agents, plus an admin, 2 seekers with saved homes, and 2 sample inquiries. It only runs with `DJANGO_DEBUG=true`, because these passwords are public.
+`seed_demo` loads 12 US listings (8 for sale, 4 to rent, all with amenities, map pins and real photos) shared between 2 agents, plus an admin, 2 buyers with saved homes, an inquiry with a chat thread, and 2 reviews. It only runs with `DJANGO_DEBUG=true`, because these passwords are public.
 
 | Role | Username | Password | What to try |
 | --- | --- | --- | --- |
 | Admin | `admin` | `Admin#Estate2026` | `/console`: approve agents, handle reports, watch stats update live |
-| Agent | `realtor` (Adaeze Okafor) | `demo-pass-123` | My listings → Add property; chat with Amaka in Messages; reply to your 5★ review |
-| Agent | `tunde` (Tunde Bello) | `Agent#Tunde2026` | Ikeja, Abuja, Ibeju-Lekki and Yaba listings |
-| Seeker | `amaka` | `Seeker#Amaka2026` | Saved homes; one inquiry sent |
-| Seeker | `segun` | `Seeker#Segun2026` | Saved homes; one inquiry marked "contacted" |
+| Agent | `agent` (Sarah Mitchell) | `Agent#Demo2026` | My listings → Add property; chat with Emily in Messages; reply to your 5★ review |
+| Agent | `agent2` (Daniel Reyes) | `Agent2#Demo2026` | Miami, Phoenix, Charlotte and Atlanta listings |
+| Buyer | `buyer` (Emily Clarke) | `Buyer#Demo2026` | Saved homes; one inquiry with a chat |
+| Buyer | `buyer2` (Marcus Hill) | `Buyer2#Demo2026` | Saved homes; one inquiry marked "contacted" |
 
-**See real-time in action:** open two browser windows side by side (one normal, one private), logged in as `realtor` and `amaka`. Open **Messages** in both and chat: messages appear instantly, and "Seen" shows when the other person reads them. Change the status as the agent and Amaka's view updates. Lower a saved listing's price and Amaka gets a price-drop alert.
+**See real-time in action:** open two browser windows side by side (one normal, one private), logged in as `agent` and `buyer`. Open **Messages** in both and chat: messages appear instantly, and "Seen" shows when the other person reads them. Change the status as the agent and Emily's view updates. Lower a saved listing's price and Emily gets a price-drop alert.
 
 **Password reset emails** are printed in the backend terminal during development.
 
-Demo images are illustrations generated by `scripts/generate_demo_images.py`. Replace them with real photos from the agent dashboard.
+**Photos:** every demo listing has a matching cover photo (house, townhouse, apartment block, villa with pool or land) and a gallery of related rooms and features (living room, kitchen, bedroom, bathroom, plus the pool where there is one). They are real stock photos from [Unsplash](https://unsplash.com), free under the [Unsplash License](https://unsplash.com/license). They aren't stored in git: the first `seed_demo` run downloads them (about 60 photos, resized to 1600 px) into `backend/listings/stock_photos/`, and later runs work offline. You can also run `python manage.py fetch_stock_photos` first. If a download fails, seeding still finishes, and running it again fills in the gaps.
 
 ## Tests and quality checks
 
@@ -230,7 +232,16 @@ All settings come from environment variables. See `.env.example`.
 | `REDIS_URL` | (in-memory) | Channel layer for real-time across several processes |
 | `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | console backend | Real email sending |
 | `VITE_API_URL`, `VITE_WS_URL` | `/api`, same host | Frontend → backend URLs when they're on different domains |
-| `VITE_WELCOME_IMAGE` | `/welcome.jpg` | Photo behind the welcome overlay |
+| `VITE_WELCOME_IMAGE` | stock house photo | Photo behind the welcome overlay |
+| `STOCK_PHOTO_DIR`, `STOCK_PHOTO_DOWNLOAD` | `backend/listings/stock_photos`, `true` | Where demo photos are kept; whether they may be downloaded |
+
+## Screenshots
+
+<!-- Replace these with real screenshots saved in docs/ -->
+
+| Search with map | Listing page | Live chat | Admin console |
+| --- | --- | --- | --- |
+| *docs/search.png* | *docs/listing.png* | *docs/chat.png* | *docs/console.png* |
 
 ## Business model
 
@@ -243,15 +254,18 @@ How a platform like this makes money. Most of these build on data it already sto
 | **Verified / top-rated badges** | Ratings and response times become a paid "Top agent" badge or placement, earned on performance. |
 | **Lead fees** | Charge per qualified inquiry. Every conversation is already tracked. |
 | **Advertising and partners** | Mortgage lenders next to the mortgage calculator, plus movers, interior designers and legal or survey firms. |
-| **Paid seeker services** | Title (C of O) checks, inspection booking, rent payment with escrow. These earn a fee and build trust. |
+| **Paid seeker services** | Title checks, inspection booking, rent payment with escrow. These earn a fee and build trust. |
 | **Market data** | The insights (prices by area, demand, amenities) sold to developers, banks and investors. |
 
 ## Roadmap
 
 - Payments (e.g. Paystack in test mode) for subscriptions and featured listings
-
 - Saved searches with email alerts for new matches
 - Viewing appointment booking with agent calendars
 - Image uploads to S3-compatible storage with automatic thumbnails
-- Agent reviews and response-time badges
+- Response-time badges for agents
 - Production deployment (Daphne/Uvicorn + Nginx + Redis) with a live demo link
+
+## Licence
+
+© 2026 Michael Adesiyan. All rights reserved. This code is shared for portfolio viewing only; see [LICENSE](LICENSE).

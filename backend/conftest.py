@@ -43,7 +43,7 @@ def auth_client(api_client, user):
 
 @pytest.fixture
 def realtor(db):
-    return Realtor.objects.create(name="Ada Realtor", phone="+2348000000000", email="ada@x.dev")
+    return Realtor.objects.create(name="Ada Realtor", phone="+15125550100", email="ada@x.dev")
 
 
 @pytest.fixture
@@ -53,8 +53,8 @@ def make_listing(realtor):
             "realtor": realtor,
             "title": "Test House",
             "address": "1 Test Street",
-            "city": "Lekki",
-            "state": "Lagos",
+            "city": "Austin",
+            "state": "Texas",
             "price": Decimal("50000000"),
             "bedrooms": 3,
             "bathrooms": 2,
@@ -63,3 +63,23 @@ def make_listing(realtor):
         return Listing.objects.create(**defaults)
 
     return _make
+
+
+@pytest.fixture
+def stock_photos_on_disk(settings, tmp_path):
+    """Tiny stand-ins for every stock photo, so tests never download anything."""
+    import io
+
+    from PIL import Image
+
+    from listings.stock_photos import PHOTOS
+
+    folder = tmp_path / "stock"
+    folder.mkdir()
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "teal").save(buffer, format="JPEG")
+    for key in PHOTOS:
+        (folder / f"{key}.jpg").write_bytes(buffer.getvalue())
+    settings.STOCK_PHOTO_DIR = str(folder)
+    settings.STOCK_PHOTO_DOWNLOAD = False
+    return folder

@@ -1,5 +1,5 @@
 // Prices span cheap flats to luxury homes, so the slider uses a logarithmic scale:
-// each step is a similar percentage change instead of a fixed naira amount.
+// each step is a similar percentage change instead of a fixed dollar amount.
 export const SLIDER_STEPS = 100;
 
 function niceRound(value) {

@@ -109,7 +109,7 @@ function InquiryForm({ listing }) {
         Phone <span className="muted">(optional)</span>
         <input
           type="tel"
-          placeholder="+234…"
+          placeholder="+1 (555) 010-0000"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
         />

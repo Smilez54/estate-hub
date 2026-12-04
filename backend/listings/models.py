@@ -28,7 +28,7 @@ class Realtor(models.Model):
 
 
 class Amenity(models.Model):
-    """Features buyers filter by: pool, 24/7 power, borehole and so on."""
+    """Features buyers filter by: pool, garage, central heating and so on."""
 
     slug = models.SlugField(unique=True)
     name = models.CharField(max_length=60)
@@ -44,7 +44,7 @@ class Amenity(models.Model):
 class Listing(models.Model):
     class Purpose(models.TextChoices):
         SALE = "sale", "For sale"
-        RENT = "rent", "For rent (per year)"
+        RENT = "rent", "For rent (per month)"
 
     class PropertyType(models.TextChoices):
         HOUSE = "house", "House"

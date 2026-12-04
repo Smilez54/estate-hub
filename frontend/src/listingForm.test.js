@@ -5,9 +5,9 @@ const valid = {
   ...EMPTY_LISTING,
   title: "Duplex",
   address: "1 Road",
-  city: "Lekki",
-  state: "Lagos",
-  price: "50000000",
+  city: "Austin",
+  state: "Texas",
+  price: "650000",
 };
 
 describe("validateListing", () => {

@@ -41,8 +41,8 @@ def new_listing_payload(**overrides):
     payload = {
         "title": "Agent House",
         "address": "5 Agent Road",
-        "city": "Yaba",
-        "state": "Lagos",
+        "city": "Houston",
+        "state": "Texas",
         "price": "45000000",
         "bedrooms": 3,
         "bathrooms": 2,

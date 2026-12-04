@@ -104,7 +104,7 @@ export default function Insights() {
               {data.prices.map((p) => (
                 <tr key={`${p.city}-${p.purpose}`}>
                   <td>{p.city}</td>
-                  <td>{p.purpose === "rent" ? "Rent /yr" : "Sale"}</td>
+                  <td>{p.purpose === "rent" ? "Rent /mo" : "Sale"}</td>
                   <td>{p.count}</td>
                   <td>
                     <strong>{formatPriceShort(p.average)}</strong>

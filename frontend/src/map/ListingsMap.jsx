@@ -7,8 +7,8 @@ import { Link } from "react-router-dom";
 import { formatPrice } from "../format";
 import {
   ATTRIBUTION,
-  NIGERIA_CENTER,
-  NIGERIA_ZOOM,
+  US_CENTER,
+  US_ZOOM,
   TILE_URL,
   hasCoords,
   priceIcon,
@@ -63,7 +63,7 @@ export default function ListingsMap({ listings, activeId, onHover, onSearchArea,
 
   return (
     <div className="map-shell">
-      <MapContainer center={NIGERIA_CENTER} zoom={NIGERIA_ZOOM} scrollWheelZoom className="map" aria-label="Map of results">
+      <MapContainer center={US_CENTER} zoom={US_ZOOM} scrollWheelZoom className="map" aria-label="Map of results">
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
         <FitToResults points={you ? [...points, you] : points} enabled={!areaActive} autoMove={autoMove} />
         <AreaWatcher onMoved={setMoved} autoMove={autoMove} />

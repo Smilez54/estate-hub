@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import {
   ATTRIBUTION,
-  NIGERIA_CENTER,
-  NIGERIA_ZOOM,
+  US_CENTER,
+  US_ZOOM,
   TILE_URL,
   currentPosition,
   geocode,
@@ -93,8 +93,8 @@ export default function LocationPicker({ value, onChange, address }) {
 
       <div className="map-shell">
         <MapContainer
-          center={value || NIGERIA_CENTER}
-          zoom={value ? 16 : NIGERIA_ZOOM}
+          center={value || US_CENTER}
+          zoom={value ? 16 : US_ZOOM}
           scrollWheelZoom={false}
           className="map map--picker"
           aria-label="Choose the property location"

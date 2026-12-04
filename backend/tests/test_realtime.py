@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from channels.db import database_sync_to_async
 from channels.layers import get_channel_layer
@@ -10,6 +12,13 @@ from accounts.services import approve_application
 from inquiries.models import Inquiry
 from realtime import events
 from realtime.consumers import EventsConsumer
+
+
+def layer() -> Any:
+    """The channel layer. (get_channel_layer() is typed as optional; in tests it always exists.)"""
+    channel_layer = get_channel_layer()
+    assert channel_layer is not None
+    return channel_layer
 
 
 def event(event_type, data=None):
@@ -29,7 +38,7 @@ async def connect():
 @pytest.mark.django_db(transaction=True)
 async def test_anonymous_socket_receives_public_events():
     socket = await connect()
-    await get_channel_layer().group_send("public", event("listing.changed", {"id": 1}))
+    await layer().group_send("public", event("listing.changed", {"id": 1}))
 
     assert await socket.receive_json_from() == {"type": "listing.changed", "data": {"id": 1}}
     await socket.disconnect()
@@ -44,9 +53,9 @@ async def test_token_auth_joins_private_groups():
     await socket.send_json_to({"type": "auth", "token": str(AccessToken.for_user(user))})
     assert (await socket.receive_json_from())["type"] == "auth.ok"
 
-    await get_channel_layer().group_send(f"user-{user.pk}", event("inquiry.updated"))
+    await layer().group_send(f"user-{user.pk}", event("inquiry.updated"))
     assert (await socket.receive_json_from())["type"] == "inquiry.updated"
-    await get_channel_layer().group_send("staff", event("stats.changed"))
+    await layer().group_send("staff", event("stats.changed"))
     assert (await socket.receive_json_from())["type"] == "stats.changed"
     await socket.disconnect()
 
@@ -57,7 +66,7 @@ async def test_bad_token_is_rejected_and_gets_no_private_events():
     await socket.send_json_to({"type": "auth", "token": "not-a-token"})
     assert (await socket.receive_json_from())["type"] == "auth.failed"
 
-    await get_channel_layer().group_send("staff", event("stats.changed"))
+    await layer().group_send("staff", event("stats.changed"))
     assert await socket.receive_nothing(timeout=0.2)
     await socket.disconnect()
 
@@ -82,14 +91,14 @@ def test_new_inquiry_notifies_the_agent(
     realtor.user = agent
     realtor.save()
     listing = make_listing()
-    buyer = make_user("buyer9", first_name="Amaka")
+    buyer = make_user("buyer9", first_name="Emily")
 
     with django_capture_on_commit_callbacks(execute=True):
         Inquiry.objects.create(listing=listing, user=buyer, message="Hi")
 
     groups, event_type, data = next(c for c in sent if c[1] == "inquiry.created")
     assert f"user-{agent.pk}" in groups
-    assert data["from"] == "Amaka"
+    assert data["from"] == "Emily"
 
 
 @pytest.mark.django_db
@@ -122,7 +131,7 @@ def test_draft_listing_is_not_announced_publicly(
 @pytest.mark.django_db
 def test_approval_notifies_the_applicant(sent, user, django_capture_on_commit_callbacks):
     application = AgentApplication.objects.create(
-        user=user, full_name="A", license_number="LAG-1", phone="1", city="Lagos"
+        user=user, full_name="A", license_number="TX-1", phone="1", city="Austin"
     )
     with django_capture_on_commit_callbacks(execute=True):
         approve_application(application)

@@ -20,7 +20,7 @@ def admin_client(api_client, make_user):
 def application(make_user):
     applicant = make_user("applicant")
     return AgentApplication.objects.create(
-        user=applicant, full_name="New Agent", license_number="LAG-1", phone="1", city="Lagos"
+        user=applicant, full_name="New Agent", license_number="TX-1", phone="1", city="Texas"
     )
 
 
@@ -34,7 +34,7 @@ def test_console_is_staff_only(auth_client, url):
 
 
 def test_stats(admin_client, make_listing, user, application):
-    listing = make_listing(city="Lekki")
+    listing = make_listing(city="Austin")
     make_listing(is_published=False)
     Inquiry.objects.create(listing=listing, user=user, message="Hi")
 
@@ -46,7 +46,7 @@ def test_stats(admin_client, make_listing, user, application):
     assert data["inquiries"]["new"] == 1
     assert len(data["inquiries_per_day"]) == 14
     assert data["inquiries_per_day"][-1]["count"] == 1
-    assert data["top_cities"] == [{"city": "Lekki", "count": 1}]
+    assert data["top_cities"] == [{"city": "Austin", "count": 1}]
 
 
 def test_approve_application(admin_client, application):

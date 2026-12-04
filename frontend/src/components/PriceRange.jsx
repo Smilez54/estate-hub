@@ -3,7 +3,7 @@ import { formatPriceShort } from "../format";
 import { SLIDER_STEPS, positionToPrice, priceToPosition } from "../priceScale";
 
 /**
- * Two-handle price slider. `value` is [low, high] in naira; null means "no limit" on that side.
+ * Two-handle price slider. `value` is [low, high] in dollars; null means "no limit" on that side.
  * Built from two native range inputs, so it works with keyboard and screen readers.
  */
 export default function PriceRange({ min, max, value, onChange }) {

@@ -30,12 +30,14 @@ def test_staff_sees_unpublished(api_client, make_user, make_listing):
 
 
 def test_filter_by_city_price_and_bedrooms(api_client, make_listing):
-    match = make_listing(city="Ikeja", price=Decimal("40000000"), bedrooms=3)
-    make_listing(city="Ikeja", price=Decimal("90000000"), bedrooms=3)
-    make_listing(city="Ikeja", price=Decimal("40000000"), bedrooms=1)
-    make_listing(city="Lekki", price=Decimal("40000000"), bedrooms=3)
+    match = make_listing(city="Arlington", price=Decimal("40000000"), bedrooms=3)
+    make_listing(city="Arlington", price=Decimal("90000000"), bedrooms=3)
+    make_listing(city="Arlington", price=Decimal("40000000"), bedrooms=1)
+    make_listing(city="Austin", price=Decimal("40000000"), bedrooms=3)
 
-    response = api_client.get(LIST_URL, {"city": "ikeja", "max_price": 50000000, "min_bedrooms": 2})
+    response = api_client.get(
+        LIST_URL, {"city": "arlington", "max_price": 50000000, "min_bedrooms": 2}
+    )
 
     assert ids(response) == {match.id}
 
@@ -69,8 +71,8 @@ def test_non_staff_cannot_create(auth_client, realtor):
     payload = {
         "title": "Sneaky",
         "address": "x",
-        "city": "Lekki",
-        "state": "Lagos",
+        "city": "Austin",
+        "state": "Texas",
         "price": "1000",
         "realtor_id": realtor.id,
     }
@@ -83,8 +85,8 @@ def test_staff_can_create(api_client, make_user, realtor):
     payload = {
         "title": "New Listing",
         "address": "2 New Road",
-        "city": "Yaba",
-        "state": "Lagos",
+        "city": "Houston",
+        "state": "Texas",
         "price": "65000000.00",
         "bedrooms": 3,
         "realtor_id": realtor.id,
@@ -97,20 +99,20 @@ def test_staff_can_create(api_client, make_user, realtor):
 
 
 def test_facets_group_cities_by_state_and_give_price_range(api_client, make_listing):
-    make_listing(city="Lekki", state="Lagos", price=Decimal("50000000"))
-    make_listing(city="Lekki", state="Lagos", price=Decimal("90000000"))
-    make_listing(city="Ikeja", state="Lagos", price=Decimal("20000000"))
-    make_listing(city="Wuse II", state="Abuja", price=Decimal("300000000"))
-    make_listing(city="Hidden", state="Osun", is_published=False)
+    make_listing(city="Austin", state="Texas", price=Decimal("50000000"))
+    make_listing(city="Austin", state="Texas", price=Decimal("90000000"))
+    make_listing(city="Arlington", state="Texas", price=Decimal("20000000"))
+    make_listing(city="Denver", state="Colorado", price=Decimal("300000000"))
+    make_listing(city="Hidden", state="Ohio", is_published=False)
 
     data = api_client.get("/api/listings/facets/").data
 
     assert data["states"] == [
-        {"state": "Abuja", "count": 1, "cities": [{"city": "Wuse II", "count": 1}]},
+        {"state": "Colorado", "count": 1, "cities": [{"city": "Denver", "count": 1}]},
         {
-            "state": "Lagos",
+            "state": "Texas",
             "count": 3,
-            "cities": [{"city": "Ikeja", "count": 1}, {"city": "Lekki", "count": 2}],
+            "cities": [{"city": "Arlington", "count": 1}, {"city": "Austin", "count": 2}],
         },
     ]
     assert data["price"]["min"] == Decimal("20000000")

@@ -40,8 +40,8 @@ def listing_price_dropped(sender, instance, created, **kwargs):
         {
             "id": instance.pk,
             "title": instance.title,
-            "price_label": f"₦{instance.price:,.0f}"
-            + ("/yr" if instance.purpose == "rent" else ""),
+            "price_label": f"${instance.price:,.0f}"
+            + ("/mo" if instance.purpose == "rent" else ""),
         },
     )
 
@@ -56,7 +56,7 @@ def listing_saved(sender, instance, created, **kwargs):
     }
     # Drafts are private: only the owner and staff hear about them.
     groups = [STAFF, user_group(owner) if owner else None]
-    if instance.is_published or not created:
+    if instance.is_published:
         groups.append(PUBLIC)
     send(groups, "listing.changed", data)
 

@@ -6,8 +6,19 @@ import { HomeIcon, GridIcon } from "../components/Icons";
 import Logo from "../components/Logo";
 import { ease, fadeUp, markWelcomed, stagger } from "../motion";
 
-// Backdrop behind the overlay. Replace public/welcome.jpg or set VITE_WELCOME_IMAGE to change it.
-const WELCOME_IMAGE = import.meta.env.VITE_WELCOME_IMAGE || "/welcome.jpg";
+// Backdrop behind the overlay: a real stock photo served by the API once seed_demo has downloaded
+// it (or your own image via VITE_WELCOME_IMAGE). Until it loads, an animated skyline is drawn.
+const WELCOME_IMAGE = import.meta.env.VITE_WELCOME_IMAGE || "/api/stock-photos/house-glass.jpg";
+
+function usePhotoLoaded(src) {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setLoaded(true);
+    img.src = src;
+  }, [src]);
+  return loaded;
+}
 
 const PATHS = [
   {
@@ -77,6 +88,7 @@ export default function Welcome() {
   const [step, setStep] = useState("splash");
   const navigate = useNavigate();
   const { user } = useAuth();
+  const photo = usePhotoLoaded(WELCOME_IMAGE);
 
   // Let people skip straight to choosing with Enter or Space.
   useEffect(() => {
@@ -94,14 +106,14 @@ export default function Welcome() {
   return (
     <div
       className="welcome"
-      style={WELCOME_IMAGE ? { "--welcome-image": `url(${WELCOME_IMAGE})` } : undefined}
+      style={photo ? { "--welcome-image": `url(${WELCOME_IMAGE})` } : undefined}
     >
       <div className="welcome__bg" aria-hidden="true">
         <span className="blob blob--a" />
         <span className="blob blob--b" />
         <span className="blob blob--c" />
       </div>
-      <Skyline />
+      {!photo && <Skyline />}
       <div className="welcome__overlay" aria-hidden="true" />
 
       <AnimatePresence mode="popLayout">
@@ -118,7 +130,7 @@ export default function Welcome() {
               <Logo size={72} animated light showText={false} />
             </motion.div>
             <motion.p className="welcome__eyebrow" variants={fadeUp}>
-              EstateHub · Nigeria
+              EstateHub · United States
             </motion.p>
             <motion.h1 variants={fadeUp}>
               Welcome home.

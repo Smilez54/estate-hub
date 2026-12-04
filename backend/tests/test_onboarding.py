@@ -11,11 +11,11 @@ APPLY_URL = "/api/auth/agent-application/"
 ME_URL = "/api/auth/me/"
 
 APPLICATION = {
-    "full_name": "Chidi Agent",
-    "agency_name": "Chidi Homes",
-    "license_number": "lag-12345",
-    "phone": "+2348011111111",
-    "city": "Lagos",
+    "full_name": "Jordan Agent",
+    "agency_name": "Jordan Homes",
+    "license_number": "TX-12345",
+    "phone": "+15125550111",
+    "city": "Texas",
 }
 
 
@@ -23,7 +23,7 @@ def test_seeker_saves_preferences(auth_client):
     response = auth_client.patch(
         ME_URL,
         {
-            "preferred_city": "Lekki",
+            "preferred_city": "Austin",
             "preferred_type": "apartment",
             "max_budget": "80000000",
             "onboarded": True,
@@ -32,7 +32,7 @@ def test_seeker_saves_preferences(auth_client):
     )
 
     assert response.status_code == 200
-    assert response.data["preferred_city"] == "Lekki"
+    assert response.data["preferred_city"] == "Austin"
     assert response.data["onboarded"] is True
     assert response.data["agent_status"] is None
 
@@ -42,7 +42,7 @@ def test_agent_application_is_pending_and_cannot_post_yet(auth_client):
 
     assert response.status_code == 201
     assert response.data["status"] == "pending"
-    assert response.data["license_number"] == "LAG-12345"
+    assert response.data["license_number"] == "TX-12345"
     assert auth_client.get(ME_URL).data["agent_status"] == "pending"
     # Not approved yet, so creating a listing is still forbidden.
     assert auth_client.post("/api/listings/", {"title": "x"}, format="json").status_code == 403
@@ -60,7 +60,7 @@ def test_approval_creates_realtor_profile(auth_client, user):
     approve_application(AgentApplication.objects.get(user=user))
 
     realtor = Realtor.objects.get(user=user)
-    assert realtor.name == "Chidi Agent"
+    assert realtor.name == "Jordan Agent"
     # Each real request loads a fresh user; mimic that instead of reusing the cached instance.
     auth_client.force_authenticate(get_user_model().objects.get(pk=user.pk))
     me = auth_client.get(ME_URL).data

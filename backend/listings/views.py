@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.core.cache import cache
 from django.db.models import (
     Avg,
@@ -9,11 +11,13 @@ from django.db.models import (
     Min,
     OuterRef,
     Q,
+    QuerySet,
     Subquery,
     Value,
     When,
 )
 from django.db.models.functions import Abs
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -23,6 +27,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
+from . import stock_photos
 from .filters import ListingFilter
 from .geo import parse_point, with_distance
 from .models import Amenity, Listing, Realtor, Review, SavedListing
@@ -62,7 +67,7 @@ class ListingViewSet(viewsets.ModelViewSet):
     search_fields = ["title", "description", "address", "city"]
     ordering_fields = ["price", "listed_at", "bedrooms", "distance_km"]
 
-    def get_queryset(self):
+    def get_queryset(self) -> Any:
         user = self.request.user
         qs = Listing.objects.select_related("realtor").prefetch_related("photos")
         if not user.is_staff:
@@ -74,10 +79,10 @@ class ListingViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(Q(is_published=True) | Q(realtor__user=user))
         if self.action == "list":
             # ?near=lat,lng adds distance_km so results can be sorted and limited by distance.
-            qs = with_distance(qs, parse_point(self.request.query_params.get("near")))
+            qs = with_distance(qs, parse_point(self.request.GET.get("near")))
         return qs
 
-    def get_serializer_class(self):
+    def get_serializer_class(self) -> Any:
         if self.action in {"list", "mine", "saved", "similar"}:
             return ListingListSerializer
         return ListingDetailSerializer
@@ -91,9 +96,13 @@ class ListingViewSet(viewsets.ModelViewSet):
     def _count_view(request, listing):
         """Count at most one view per visitor per listing per hour; owners don't count."""
         user = request.user
-        if user.is_authenticated and listing.realtor.user_id == user.id:
+        if user.is_authenticated and listing.realtor.user_id == user.pk:
             return
-        visitor = f"u{user.pk}" if user.is_authenticated else request.META.get("REMOTE_ADDR", "")
+        visitor = (
+            f"u{user.pk}"
+            if user.is_authenticated
+            else request.META.get("REMOTE_ADDR", "")
+        )
         if cache.add(f"listing-view:{listing.pk}:{visitor}", 1, timeout=3600):
             # .update() skips save signals, so views don't trigger live "listing changed" events.
             Listing.objects.filter(pk=listing.pk).update(views=F("views") + 1)
@@ -101,9 +110,11 @@ class ListingViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         user = self.request.user
         if is_realtor(user):
-            serializer.save(realtor=user.realtor_profile)
+            serializer.save(realtor=getattr(user, "realtor_profile"))
         elif "realtor" not in serializer.validated_data:
-            raise ValidationError({"realtor_id": "Choose the realtor for this listing."})
+            raise ValidationError(
+                {"realtor_id": "Choose the realtor for this listing."}
+            )
         else:
             serializer.save()
 
@@ -111,18 +122,20 @@ class ListingViewSet(viewsets.ModelViewSet):
         user = self.request.user
         if not user.is_staff:
             # Realtors cannot reassign a listing to someone else.
-            serializer.save(realtor=user.realtor_profile)
+            serializer.save(realtor=getattr(user, "realtor_profile"))
             return
         listing = serializer.save()
-        if listing.realtor.user_id != user.id:
+        if listing.realtor.user_id != user.pk:
             from console.models import record
 
             changed = ", ".join(sorted(serializer.validated_data)) or "nothing"
-            record(user, "listing.edited", listing, f"Edited “{listing.title}” ({changed})")
+            record(
+                user, "listing.edited", listing, f"Edited “{listing.title}” ({changed})"
+            )
 
     def perform_destroy(self, instance):
         user = self.request.user
-        if user.is_staff and instance.realtor.user_id != user.id:
+        if user.is_staff and instance.realtor.user_id != user.pk:
             from console.models import record
 
             record(user, "listing.deleted", instance, f"Deleted “{instance.title}”")
@@ -135,7 +148,9 @@ class ListingViewSet(viewsets.ModelViewSet):
         if request.query_params.get("purpose") in Listing.Purpose.values:
             published = published.filter(purpose=request.query_params["purpose"])
         rows = (
-            published.values("state", "city").annotate(count=Count("id")).order_by("state", "city")
+            published.values("state", "city")
+            .annotate(count=Count("id"))
+            .order_by("state", "city")
         )
         states = {}
         for row in rows:
@@ -156,7 +171,10 @@ class ListingViewSet(viewsets.ModelViewSet):
         """All listings owned by the signed-in realtor, including drafts."""
         qs = self.filter_queryset(
             with_distance(
-                Listing.objects.select_related("realtor").filter(realtor__user=request.user), None
+                Listing.objects.select_related("realtor").filter(
+                    realtor__user=request.user
+                ),
+                None,
             )
         )
         page = self.paginate_queryset(qs)
@@ -195,7 +213,9 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = self.get_object()
         qs = (
             Listing.objects.select_related("realtor")
-            .filter(is_published=True, purpose=listing.purpose, state__iexact=listing.state)
+            .filter(
+                is_published=True, purpose=listing.purpose, state__iexact=listing.state
+            )
             .exclude(pk=listing.pk)
             .annotate(
                 same_city=Case(
@@ -240,9 +260,13 @@ class ListingViewSet(viewsets.ModelViewSet):
         listing = self.get_object()
         if listing.photos.count() >= MAX_PHOTOS_PER_LISTING:
             raise ValidationError(
-                {"image": f"A listing can have at most {MAX_PHOTOS_PER_LISTING} photos."}
+                {
+                    "image": f"A listing can have at most {MAX_PHOTOS_PER_LISTING} photos."
+                }
             )
-        serializer = ListingPhotoSerializer(data=request.data, context={"request": request})
+        serializer = ListingPhotoSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save(listing=listing)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -268,10 +292,14 @@ class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
         # Limit writing reviews, never reading them.
         return super().get_throttles() if self.request.method == "POST" else []
 
-    def get_queryset(self):
-        visible = Review.objects.filter(realtor=OuterRef("pk"), is_hidden=False).values("realtor")
+    def get_queryset(self) -> Any:
+        visible = Review.objects.filter(realtor=OuterRef("pk"), is_hidden=False).values(
+            "realtor"
+        )
         return Realtor.objects.filter(user__isnull=False).annotate(
-            listing_count=Count("listings", filter=Q(listings__is_published=True), distinct=True),
+            listing_count=Count(
+                "listings", filter=Q(listings__is_published=True), distinct=True
+            ),
             # Subqueries keep the rating maths independent of the listings join.
             avg_rating=Subquery(visible.annotate(a=Avg("rating")).values("a")[:1]),
             num_reviews=Subquery(visible.annotate(n=Count("id")).values("n")[:1]),
@@ -284,7 +312,7 @@ class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
 
         return (
             user.is_authenticated
-            and realtor.user_id != user.id
+            and realtor.user_id != user.pk
             and Inquiry.objects.filter(user=user, listing__realtor=realtor).exists()
         )
 
@@ -308,11 +336,14 @@ class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
                     status=status.HTTP_403_FORBIDDEN,
                 )
             existing = Review.objects.filter(realtor=realtor, author=user).first()
-            serializer = ReviewSerializer(existing, data=request.data, context={"request": request})
+            serializer = ReviewSerializer(
+                existing, data=request.data, context={"request": request}
+            )
             serializer.is_valid(raise_exception=True)
             serializer.save(realtor=realtor, author=user)
             return Response(
-                serializer.data, status=status.HTTP_200_OK if existing else status.HTTP_201_CREATED
+                serializer.data,
+                status=status.HTTP_200_OK if existing else status.HTTP_201_CREATED,
             )
 
         qs = realtor.reviews.filter(is_hidden=False).select_related("author")[:50]
@@ -326,9 +357,13 @@ class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
             {
                 "results": ReviewSerializer(qs, many=True, context=context).data,
                 "can_review": self._can_review(user, realtor),
-                "my_review": ReviewSerializer(mine, context=context).data if mine else None,
+                "my_review": (
+                    ReviewSerializer(mine, context=context).data if mine else None
+                ),
                 "breakdown": {
-                    str(stars): realtor.reviews.filter(is_hidden=False, rating=stars).count()
+                    str(stars): realtor.reviews.filter(
+                        is_hidden=False, rating=stars
+                    ).count()
                     for stars in range(5, 0, -1)
                 },
             }
@@ -343,9 +378,10 @@ class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
     def reply(self, request, pk=None, review_id=None):
         """The reviewed agent can post one public reply (sending again replaces it)."""
         realtor = self.get_object()
-        if realtor.user_id != request.user.id:
+        if realtor.user_id != request.user.pk:
             return Response(
-                {"detail": "Only this agent can reply."}, status=status.HTTP_403_FORBIDDEN
+                {"detail": "Only this agent can reply."},
+                status=status.HTTP_403_FORBIDDEN,
             )
         review = get_object_or_404(realtor.reviews, pk=review_id)
         body = ReviewReplySerializer(data=request.data)
@@ -361,3 +397,16 @@ class AmenityViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AmenitySerializer
     pagination_class = None
     lookup_field = "slug"
+
+
+def stock_photo_file(request, name):
+    """Serve a downloaded stock photo by exact name (used behind the welcome screen)."""
+    key = name.removesuffix(".jpg")
+    if key not in stock_photos.PHOTOS or not name.endswith(".jpg"):
+        return HttpResponse(status=404)
+    path = stock_photos.photo_path(key)
+    if not path.is_file():
+        return HttpResponse(status=404)
+    response = FileResponse(open(path, "rb"), content_type="image/jpeg")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response

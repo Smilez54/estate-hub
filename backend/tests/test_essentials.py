@@ -86,17 +86,17 @@ def test_price_drop_alerts_savers(
 
     groups, _, data = next(c for c in sent if c[1] == "listing.price_dropped")
     assert groups == {f"user-{user.pk}"}
-    assert data["price_label"] == "₦45,000,000"
+    assert data["price_label"] == "$45,000,000"
 
 
 # ---------- Similar, views, reports ----------
 
 
 def test_similar_prefers_same_city_and_type(api_client, make_listing):
-    base = make_listing(city="Lekki", property_type="house", price=Decimal("100000000"))
-    same_city = make_listing(city="Lekki", property_type="house", price=Decimal("90000000"))
-    other_city = make_listing(city="Ikeja", property_type="house", price=Decimal("100000000"))
-    make_listing(city="Lekki", purpose="rent")  # different purpose: never suggested
+    base = make_listing(city="Austin", property_type="house", price=Decimal("100000000"))
+    same_city = make_listing(city="Austin", property_type="house", price=Decimal("90000000"))
+    other_city = make_listing(city="Arlington", property_type="house", price=Decimal("100000000"))
+    make_listing(city="Austin", purpose="rent")  # different purpose: never suggested
 
     ids = [r["id"] for r in api_client.get(f"{LIST_URL}{base.id}/similar/").data]
 

@@ -5,7 +5,7 @@ const SITE = "EstateHub";
 /** Set the browser tab title and meta description for the current page (helps SEO and sharing). */
 export default function useTitle(title, description) {
   useEffect(() => {
-    document.title = title ? `${title} | ${SITE}` : `${SITE}: homes for sale and rent in Nigeria`;
+    document.title = title ? `${title} | ${SITE}` : `${SITE}: homes for sale and rent in the US`;
     if (description) {
       let tag = document.querySelector('meta[name="description"]');
       if (!tag) {

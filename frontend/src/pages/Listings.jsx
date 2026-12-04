@@ -126,8 +126,8 @@ export default function Listings() {
     api.amenities().then(setAmenities).catch(() => {});
   }, []);
   useTitle(
-    form.purpose === "rent" ? "Homes for rent in Nigeria" : form.purpose === "sale" ? "Homes for sale in Nigeria" : "Find homes for sale and rent",
-    "Search verified homes, apartments and land for sale and rent across Nigeria, with maps, price filters and verified agents.",
+    form.purpose === "rent" ? "Homes for rent in the US" : form.purpose === "sale" ? "Homes for sale in the US" : "Find homes for sale and rent",
+    "Search verified homes, apartments and land for sale and rent across the United States, with maps, price filters and verified agents.",
   );
 
   // Fetch results whenever the URL changes (filters live in the URL, so searches are shareable).
@@ -297,7 +297,7 @@ export default function Listings() {
         <path d="m20 20-3.5-3.5" />
       </svg>
       <span className="visually-hidden">Keyword</span>
-      <input type="search" placeholder="Search keyword, street or estate" value={form.search} onChange={(e) => set("search", e.target.value)} />
+      <input type="search" placeholder="Search keyword, street or neighborhood" value={form.search} onChange={(e) => set("search", e.target.value)} />
     </label>
   );
   const resultsLabel = data ? `${data.count} ${data.count === 1 ? "property" : "properties"}` : "Searching…";
@@ -308,7 +308,7 @@ export default function Listings() {
         <div className="search-head__title">
           <div>
             <h1>{form.purpose === "rent" ? "Homes to rent" : form.purpose === "sale" ? "Homes for sale" : "Find your next home"}</h1>
-            <p className="muted">Verified agents. Real listings across Nigeria.</p>
+            <p className="muted">Verified agents. Real listings across the United States.</p>
           </div>
           <PurposeTabs value={form.purpose} onChange={(v) => setForm((f) => ({ ...f, purpose: v, min_price: "", max_price: "" }))} />
         </div>

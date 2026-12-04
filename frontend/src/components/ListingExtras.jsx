@@ -163,7 +163,7 @@ export function Amenities({ items }) {
 
 /* ---------- Cost calculator ---------- */
 
-const naira = (n) => formatPrice(Math.round(n));
+const money = (n) => formatPrice(Math.round(n));
 
 function Slider({ label, value, onChange, min, max, step, suffix }) {
   return (
@@ -176,38 +176,37 @@ function Slider({ label, value, onChange, min, max, step, suffix }) {
   );
 }
 
-/** Mortgage estimate for sales; move-in cost for rentals (Nigerian norms, all adjustable). */
+/** Mortgage estimate for sales; move-in cost for rentals (typical US terms, all adjustable). */
 export function CostCalculator({ price, purpose }) {
-  const [deposit, setDeposit] = useState(30);
-  const [rate, setRate] = useState(18);
-  const [years, setYears] = useState(15);
-  const [agency, setAgency] = useState(10);
-  const [legal, setLegal] = useState(10);
-  const [caution, setCaution] = useState(10);
+  const [deposit, setDeposit] = useState(20);
+  const [rate, setRate] = useState(6.8);
+  const [years, setYears] = useState(30);
+  const [securityMonths, setSecurityMonths] = useState(1);
+  const [brokerMonths, setBrokerMonths] = useState(0);
   const amount = Number(price) || 0;
 
   if (purpose === "rent") {
-    const fees = (amount * (agency + legal + caution)) / 100;
+    const security = amount * securityMonths;
+    const broker = amount * brokerMonths;
     return (
       <section className="section">
         <h2>Move-in cost</h2>
         <div className="calc">
           <div className="calc__inputs">
-            <Slider label="Agency fee" value={agency} onChange={setAgency} min={0} max={15} step={1} suffix="%" />
-            <Slider label="Legal / agreement fee" value={legal} onChange={setLegal} min={0} max={15} step={1} suffix="%" />
-            <Slider label="Caution deposit (refundable)" value={caution} onChange={setCaution} min={0} max={20} step={1} suffix="%" />
+            <Slider label="Security deposit (refundable)" value={securityMonths} onChange={setSecurityMonths} min={0} max={3} step={0.5} suffix=" mo" />
+            <Slider label="Broker / leasing fee" value={brokerMonths} onChange={setBrokerMonths} min={0} max={2} step={0.5} suffix=" mo" />
           </div>
           <div className="calc__result">
-            <span className="muted small">Estimated first payment</span>
-            <motion.strong key={fees} initial={{ opacity: 0.4, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-              {naira(amount + fees)}
+            <span className="muted small">Estimated to pay before moving in</span>
+            <motion.strong key={security + broker} initial={{ opacity: 0.4, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+              {money(amount + security + broker)}
             </motion.strong>
             <span className="muted small">
-              1 year rent {naira(amount)} + fees {naira(fees)}
+              First month {money(amount)} + deposit {money(security)} + fees {money(broker)}
             </span>
           </div>
         </div>
-        <p className="muted small">Fees vary by landlord and agent. Ask before you pay, and never pay before an inspection.</p>
+        <p className="muted small">Fees vary by landlord and agent. Ask before you pay, and never pay before a viewing.</p>
       </section>
     );
   }
@@ -222,21 +221,21 @@ export function CostCalculator({ price, purpose }) {
       <h2>Mortgage estimate</h2>
       <div className="calc">
         <div className="calc__inputs">
-          <Slider label="Deposit" value={deposit} onChange={setDeposit} min={10} max={90} step={5} suffix="%" />
-          <Slider label="Interest rate" value={rate} onChange={setRate} min={6} max={30} step={0.5} suffix="%" />
-          <Slider label="Term" value={years} onChange={setYears} min={5} max={30} step={1} suffix=" yrs" />
+          <Slider label="Down payment" value={deposit} onChange={setDeposit} min={0} max={90} step={5} suffix="%" />
+          <Slider label="Interest rate" value={rate} onChange={setRate} min={1} max={15} step={0.1} suffix="%" />
+          <Slider label="Term" value={years} onChange={setYears} min={5} max={30} step={5} suffix=" yrs" />
         </div>
         <div className="calc__result">
           <span className="muted small">Estimated monthly payment</span>
           <motion.strong key={Math.round(monthly)} initial={{ opacity: 0.4, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-            {naira(monthly)}
+            {money(monthly)}
           </motion.strong>
           <span className="muted small">
-            Deposit {naira(amount - loan)} · Loan {naira(loan)}
+            Down payment {money(amount - loan)} · Loan {money(loan)}
           </span>
         </div>
       </div>
-      <p className="muted small">An estimate only. Your bank or mortgage provider will confirm real terms.</p>
+      <p className="muted small">An estimate only, before taxes and insurance. Your lender will confirm real terms.</p>
     </section>
   );
 }

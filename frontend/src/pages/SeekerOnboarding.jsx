@@ -7,7 +7,7 @@ import Stepper from "../components/Stepper";
 import { PROPERTY_TYPES, formatPrice } from "../format";
 import { fadeUp, stagger } from "../motion";
 
-const BUDGETS = [10_000_000, 30_000_000, 60_000_000, 100_000_000, 250_000_000];
+const BUDGETS = [300_000, 500_000, 750_000, 1_000_000, 2_000_000];
 
 export default function SeekerOnboarding() {
   const { user, loading, refreshUser } = useAuth();

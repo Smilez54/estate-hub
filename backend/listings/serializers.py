@@ -234,7 +234,7 @@ class ReviewSerializer(serializers.ModelSerializer):
         read_only_fields = ["agent_reply", "replied_at", "created_at", "updated_at"]
 
     def get_author_name(self, obj) -> str:
-        """First name and last initial only, because reviews are public: "Amaka E."."""
+        """First name and last initial only, because reviews are public: "Emily C."."""
         user = obj.author
         if not user.first_name:
             return user.username

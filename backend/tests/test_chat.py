@@ -9,10 +9,10 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def thread(make_user, realtor, make_listing):
     """A buyer's inquiry on a listing whose agent has a user account."""
-    agent = make_user("agent", first_name="Adaeze")
+    agent = make_user("agent", first_name="Sarah")
     realtor.user = agent
     realtor.save()
-    buyer = make_user("buyer7", first_name="Amaka")
+    buyer = make_user("buyer7", first_name="Emily")
     inquiry = Inquiry.objects.create(listing=make_listing(), user=buyer, message="Is it available?")
     return inquiry, buyer, agent
 
@@ -34,7 +34,7 @@ def test_agent_replies_and_buyer_sees_it(api_client, thread):
 
     api_client.force_authenticate(buyer)
     messages = api_client.get(url(inquiry, "messages")).data
-    assert [(m["sender_name"], m["is_mine"]) for m in messages] == [("Adaeze", False)]
+    assert [(m["sender_name"], m["is_mine"]) for m in messages] == [("Sarah", False)]
 
 
 def test_unread_count_and_mark_read(api_client, thread):
@@ -91,9 +91,9 @@ def test_new_message_is_pushed_to_both_people(
     monkeypatch.setattr(events, "_send_now", lambda g, t, d: sent.append((set(g), t, d)))
 
     with django_capture_on_commit_callbacks(execute=True):
-        Message.objects.create(inquiry=inquiry, sender=agent, body="Hello Amaka")
+        Message.objects.create(inquiry=inquiry, sender=agent, body="Hello Emily")
 
     groups, _, data = next(c for c in sent if c[1] == "message.created")
     assert groups == {f"user-{buyer.pk}", f"user-{agent.pk}"}
-    assert data["preview"] == "Hello Amaka"
-    assert data["sender_name"] == "Adaeze"
+    assert data["preview"] == "Hello Emily"
+    assert data["sender_name"] == "Sarah"

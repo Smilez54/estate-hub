@@ -5,6 +5,8 @@ const apiTarget = process.env.VITE_PROXY_TARGET || "http://localhost:8000";
 
 export default defineConfig({
   plugins: [react()],
+  // Never ship source maps: they would expose the original, readable source code.
+  build: { sourcemap: false },
   server: {
     host: true,
     port: 5173,

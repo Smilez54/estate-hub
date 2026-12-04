@@ -22,3 +22,6 @@ frontend/dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Stock photos are downloaded on first run (see backend/listings/stock_photos.py)
+backend/listings/stock_photos/*.jpg

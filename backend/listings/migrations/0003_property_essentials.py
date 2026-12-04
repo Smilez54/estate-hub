@@ -3,19 +3,15 @@ from django.conf import settings
 from django.db import migrations, models
 
 AMENITIES = [
-    ("24-7-power", "24/7 power"),
     ("air-conditioning", "Air conditioning"),
-    ("borehole", "Borehole water"),
-    ("boys-quarters", "Boys' quarters (BQ)"),
     ("cctv", "CCTV"),
     ("fitted-kitchen", "Fitted kitchen"),
     ("furnished", "Furnished"),
-    ("gated-estate", "Gated estate"),
+    ("gated-estate", "Gated community"),
     ("gym", "Gym"),
     ("parking", "Parking"),
     ("security", "24-hour security"),
     ("swimming-pool", "Swimming pool"),
-    ("title-c-of-o", "C of O title"),
     ("wifi", "Internet / Wi-Fi"),
 ]
 
@@ -51,7 +47,7 @@ class Migration(migrations.Migration):
             model_name="listing",
             name="purpose",
             field=models.CharField(
-                choices=[("sale", "For sale"), ("rent", "For rent (per year)")],
+                choices=[("sale", "For sale"), ("rent", "For rent (per month)")],
                 db_index=True,
                 default="sale",
                 max_length=10,

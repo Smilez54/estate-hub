@@ -9,11 +9,11 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def agent_setup(make_user, realtor, make_listing):
-    agent = make_user("agent", first_name="Adaeze")
+    agent = make_user("agent", first_name="Sarah")
     realtor.user = agent
     realtor.save()
     listing = make_listing()
-    buyer = make_user("buyer3", first_name="Amaka", last_name="Eze")
+    buyer = make_user("buyer3", first_name="Emily", last_name="Clarke")
     return realtor, agent, listing, buyer
 
 
@@ -36,7 +36,7 @@ def test_only_people_who_contacted_the_agent_can_review(api_client, agent_setup)
         reviews_url(realtor), {"rating": 5, "comment": "Great"}, format="json"
     )
     assert response.status_code == 201
-    assert response.data["author_name"] == "Amaka E."
+    assert response.data["author_name"] == "Emily C."
 
 
 def test_review_again_updates_instead_of_duplicating(api_client, agent_setup):

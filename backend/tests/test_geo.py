@@ -7,50 +7,50 @@ from listings.geo import parse_bbox, parse_point
 pytestmark = pytest.mark.django_db
 
 LIST_URL = "/api/listings/"
-LEKKI = {"latitude": Decimal("6.447400"), "longitude": Decimal("3.472000")}
-IKEJA = {"latitude": Decimal("6.601800"), "longitude": Decimal("3.351500")}
-ABUJA = {"latitude": Decimal("9.076500"), "longitude": Decimal("7.468600")}
+DOWNTOWN = {"latitude": Decimal("30.267200"), "longitude": Decimal("-97.743100")}
+SUBURB = {"latitude": Decimal("30.439400"), "longitude": Decimal("-97.620000")}
+FAR = {"latitude": Decimal("32.776700"), "longitude": Decimal("-96.797000")}
 
 
 def test_parsers_reject_bad_input():
-    assert parse_point("6.5,3.4") == (6.5, 3.4)
+    assert parse_point("30.2,-97.7") == (30.2, -97.7)
     assert parse_point("abc") is None
     assert parse_point("95,3") is None
-    assert parse_bbox("6,3,7,4") == (6.0, 3.0, 7.0, 4.0)
-    assert parse_bbox("7,3,6,4") is None
+    assert parse_bbox("30,-98,31,-97") == (30.0, -98.0, 31.0, -97.0)
+    assert parse_bbox("31,-98,30,-97") is None
 
 
 def test_near_sorts_by_distance_and_reports_it(api_client, make_listing):
-    abuja = make_listing(title="Abuja", **ABUJA)
-    ikeja = make_listing(title="Ikeja", **IKEJA)
-    lekki = make_listing(title="Lekki", **LEKKI)
+    far = make_listing(title="Far", **FAR)
+    suburb = make_listing(title="Suburb", **SUBURB)
+    downtown = make_listing(title="Downtown", **DOWNTOWN)
     make_listing(title="No pin")  # listings without coordinates are left out of distance search
 
-    response = api_client.get(LIST_URL, {"near": "6.45,3.47", "ordering": "distance_km"})
+    response = api_client.get(LIST_URL, {"near": "30.27,-97.74", "ordering": "distance_km"})
 
     results = response.data["results"]
-    assert [r["id"] for r in results] == [lekki.id, ikeja.id, abuja.id]
+    assert [r["id"] for r in results] == [downtown.id, suburb.id, far.id]
     assert results[0]["distance_km"] < 1
     assert 15 < results[1]["distance_km"] < 25
 
 
 def test_radius_limits_results(api_client, make_listing):
-    lekki = make_listing(title="Lekki", **LEKKI)
-    make_listing(title="Abuja", **ABUJA)
+    downtown = make_listing(title="Downtown", **DOWNTOWN)
+    make_listing(title="Far", **FAR)
 
-    response = api_client.get(LIST_URL, {"near": "6.45,3.47", "radius_km": 50})
+    response = api_client.get(LIST_URL, {"near": "30.27,-97.74", "radius_km": 50})
 
-    assert [r["id"] for r in response.data["results"]] == [lekki.id]
+    assert [r["id"] for r in response.data["results"]] == [downtown.id]
 
 
 def test_bbox_returns_only_listings_inside_the_map(api_client, make_listing):
-    lekki = make_listing(title="Lekki", **LEKKI)
-    ikeja = make_listing(title="Ikeja", **IKEJA)
-    make_listing(title="Abuja", **ABUJA)
+    downtown = make_listing(title="Downtown", **DOWNTOWN)
+    suburb = make_listing(title="Suburb", **SUBURB)
+    make_listing(title="Far", **FAR)
 
-    response = api_client.get(LIST_URL, {"bbox": "6.3,3.2,6.7,3.6"})
+    response = api_client.get(LIST_URL, {"bbox": "30.1,-98.0,30.6,-97.5"})
 
-    assert {r["id"] for r in response.data["results"]} == {lekki.id, ikeja.id}
+    assert {r["id"] for r in response.data["results"]} == {downtown.id, suburb.id}
 
 
 def test_staff_must_send_both_coordinates(api_client, make_user, make_listing):

@@ -1,6 +1,7 @@
 import { MotionConfig, motion } from "framer-motion";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
+import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import { LiveNotifications } from "./notifications";
 import { hasBeenWelcomed, page } from "./motion";
@@ -138,6 +139,7 @@ export default function App() {
             />
           </Routes>
         </motion.main>
+      {!fullScreen && <Footer />}
     </MotionConfig>
   );
 }

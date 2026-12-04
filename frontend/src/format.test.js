@@ -3,8 +3,12 @@ import { firstMessage } from "./api";
 import { formatPrice } from "./format";
 
 describe("formatPrice", () => {
-  it("formats naira without decimals", () => {
-    expect(formatPrice("65000000.00")).toMatch(/65,000,000/);
+  it("formats dollars without decimals", () => {
+    expect(formatPrice("650000.00")).toBe("$650,000");
+  });
+
+  it("adds /mo to rents", () => {
+    expect(formatPrice("2400", "rent")).toBe("$2,400/mo");
   });
 
   it("falls back when the price is missing", () => {

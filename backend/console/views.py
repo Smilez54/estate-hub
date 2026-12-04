@@ -166,7 +166,16 @@ class UserAdminViewSet(mixins.ListModelMixin, mixins.UpdateModelMixin, viewsets.
             raise serializers.ValidationError(
                 {"is_active": "You can't deactivate your own account."}
             )
-        serializer.save()
+        previous_is_active = serializer.instance.is_active
+        user = serializer.save()
+        if "is_active" in serializer.validated_data and user.is_active != previous_is_active:
+            action = "user.activated" if user.is_active else "user.deactivated"
+            record(
+                self.request.user,
+                action,
+                user,
+                f"{'Activated' if user.is_active else 'Deactivated'} user {user.username}",
+            )
 
 
 class ReportAdminViewSet(viewsets.ReadOnlyModelViewSet):

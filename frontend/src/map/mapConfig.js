@@ -6,8 +6,9 @@ export const TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 export const ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-export const NIGERIA_CENTER = [9.08, 8.68];
-export const NIGERIA_ZOOM = 6;
+// Contiguous United States.
+export const US_CENTER = [39.5, -98.35];
+export const US_ZOOM = 4;
 
 /** Coordinates are stored with 6 decimals (about 10 cm), which is what the API accepts. */
 export const round6 = (n) => Math.round(n * 1e6) / 1e6;
@@ -54,7 +55,7 @@ export const directionsLink = (lat, lng) =>
  */
 export async function geocode(address) {
   const url = new URL("https://nominatim.openstreetmap.org/search");
-  url.search = new URLSearchParams({ q: address, format: "json", limit: "1", countrycodes: "ng" });
+  url.search = new URLSearchParams({ q: address, format: "json", limit: "1", countrycodes: "us" });
   const res = await fetch(url, { headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error("Address lookup is unavailable right now. Drop the pin by hand.");
   const [hit] = await res.json();

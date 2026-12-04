@@ -6,16 +6,16 @@ import ListingCard from "./ListingCard";
 
 const listing = {
   id: 7,
-  title: "3-Bedroom Terrace",
+  title: "Montrose Townhouse",
   property_type: "terrace",
-  city: "Ikeja",
-  state: "Lagos",
-  price: "72000000.00",
+  city: "Houston",
+  state: "Texas",
+  price: "549000.00",
   bedrooms: 3,
   bathrooms: 3,
   sqft: null,
   main_photo: null,
-  realtor_name: "Tunde Bello",
+  realtor_name: "Sarah Mitchell",
 };
 
 function renderCard(overrides = {}) {
@@ -47,9 +47,9 @@ describe("ListingCard", () => {
     expect(screen.queryByText(/bed$/)).not.toBeInTheDocument();
   });
 
-  it("adds /yr to rental prices and labels them", () => {
-    renderCard({ purpose: "rent", price: "2500000" });
-    expect(screen.getByText(/2,500,000\/yr/)).toBeInTheDocument();
+  it("adds /mo to rental prices and labels them", () => {
+    renderCard({ purpose: "rent", price: "2400" });
+    expect(screen.getByText("$2,400/mo")).toBeInTheDocument();
     expect(screen.getByText("For rent")).toBeInTheDocument();
   });
 

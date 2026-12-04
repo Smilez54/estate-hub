@@ -143,6 +143,11 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Real stock photos for the demo listings (Unsplash), downloaded on first use.
+# See listings/stock_photos.py.
+STOCK_PHOTO_DIR = os.environ.get("STOCK_PHOTO_DIR", str(BASE_DIR / "listings" / "stock_photos"))
+STOCK_PHOTO_DOWNLOAD = env_bool("STOCK_PHOTO_DOWNLOAD", not RUNNING_TESTS)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -196,7 +201,7 @@ EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "EstateHub <no-reply@estatehub.dev>")
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "EstateHub <no-reply@example.com>")
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 3  # 3 hours
 
 X_FRAME_OPTIONS = "DENY"

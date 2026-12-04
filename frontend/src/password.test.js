@@ -12,6 +12,6 @@ describe("passwordStrength", () => {
   });
 
   it("rates long mixed passwords as strong", () => {
-    expect(passwordStrength("Lagos-Homes-2026").label).toBe("Strong");
+    expect(passwordStrength("Austin-Homes-2026").label).toBe("Strong");
   });
 });

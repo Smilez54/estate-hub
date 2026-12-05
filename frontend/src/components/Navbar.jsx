@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import { CloseIcon } from "./Icons";
@@ -88,6 +89,19 @@ export default function Navbar() {
 
   useEffect(() => setOpen(false), [location.pathname]);
 
+  // While the mobile menu is open: lock page scroll and close on Escape.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -123,29 +137,42 @@ export default function Navbar() {
         </button>
       </div>
 
-      <AnimatePresence>
-        {open && (
-          <>
-            <motion.div
-              className="drawer-backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-            />
-            <motion.nav
-              className="drawer"
-              aria-label="Mobile"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
-            >
-              <NavLinks user={user} onLogout={handleLogout} unread={unread} />
-            </motion.nav>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Rendered into <body>: the navbar's blur effect would otherwise trap the fixed drawer
+          inside the 64px header, leaving the links floating over the page. */}
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <>
+              <motion.div
+                className="drawer-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setOpen(false)}
+              />
+              <motion.nav
+                className="drawer"
+                aria-label="Mobile"
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              >
+                <button
+                  type="button"
+                  className="drawer__close"
+                  aria-label="Close menu"
+                  onClick={() => setOpen(false)}
+                >
+                  <CloseIcon />
+                </button>
+                <NavLinks user={user} onLogout={handleLogout} unread={unread} />
+              </motion.nav>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </header>
   );
 }

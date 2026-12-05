@@ -6,7 +6,7 @@ A full-stack property marketplace for the United States. Home seekers search, sa
 
 No API keys, accounts or paid services are needed to run it.
 
-**Live demo:** coming soon. *The live demo runs the commercial edition; this repository contains the core app.*
+**Live demo:** https://estatehub-pro-atxx.vercel.app *(the live demo runs the commercial edition; this repository contains the core app. The backend may take about a minute to wake up.)*
 
 ## Contents
 
@@ -29,9 +29,10 @@ No API keys, accounts or paid services are needed to run it.
 - **Search that fits a property site:** dropdowns built from real data (states and areas with listing counts, narrowing to the chosen state), a two-handle price slider on a logarithmic scale, bedroom buttons, "must-have" amenities and sorting. Filters apply as you change them and live in the URL, so any search can be shared.
 - **Compact on desktop, a drawer on mobile:** a single-row filter bar with pop-out panels on desktop. On phones, a side drawer with a live "Show 12 properties" count.
 - **Maps:** a list-and-map split view with price-tag pins that highlight together with the matching card, a "Search this area" button after panning, and **Near me**, which sorts results by distance with a radius filter.
-- **Listing pages:** a photo mosaic with a full-screen viewer, key facts, amenities, a location map with directions, and a **mortgage estimate** (for sales) or **move-in cost** (for rentals: agency, legal and caution fees). Also similar homes, share, and save.
+- **Listing pages:** a photo mosaic with a full-screen viewer, key facts, amenities, a location map with directions, and a **mortgage estimate** (for sales) or **move-in cost** (for rentals: security deposit and broker fee). Also similar homes, share, and save.
 - **Saved homes:** heart any listing. Savers get a **live alert when the price drops**.
 - **Messages (live chat):** an inquiry starts a private conversation with the listing's agent. Replies arrive instantly, with unread badges, "Sent / Seen" read receipts, day separators and notifications when you're elsewhere in the app. Only the buyer and that agent can see the thread.
+- **Find an agent** (`/agents`): a directory of verified agents with photo, agency, star rating, review count, active listings for sale and rent, and the areas they cover. Search by name, agency or area; filter by state, speciality and minimum rating; sort by rating, reviews, listings, name or newest. Each card has Call, Email and View profile buttons.
 - **Report a listing:** flag scams or wrong details for admin review.
 - **Rate agents:** seekers who have actually messaged an agent can leave a 1–5★ review with a comment, once per agent (they can edit it later). Ratings show on listing pages and agent profiles, with a star breakdown. Reviewers show as "first name + initial".
 - **Onboarding:** an animated welcome on the first visit, then choose "find a home", "I'm an agent" or "just browsing". Seekers set their city, type and budget, and their first search opens already filtered.
@@ -39,7 +40,8 @@ No API keys, accounts or paid services are needed to run it.
 ### For agents
 - **Verification first:** agents apply with a licence or registration number. They can't publish anything until an admin approves them, which keeps fake listings out.
 - **Listing manager:** create and edit listings with a main photo, up to 12 gallery photos (checked for type and a 5 MB limit in the browser and on the server), amenities, sale or rent, and a draggable map pin (address lookup, current location or click-to-place). Switch listings between draft and published, and see **view counts**.
-- **Public profile page** with contact buttons, all active listings, their rating and reviews. Agents can **reply publicly** to each review, and get a live notification when someone reviews them.
+- **Profile picture and bio:** agents add, change or remove their picture and edit their bio from My listings. They show on their profile, in Find an agent and next to every listing.
+- **Public profile page** with contact buttons, agency, areas, sale and rent counts, all active listings, their rating and reviews. Agents can **reply publicly** to each review, and get a live notification when someone reviews them.
 - **Inbox:** every buyer conversation in one place. Reply in the chat, see the buyer's phone and email, and move each inquiry through `new → contacted → closed` from the thread header.
 
 ### For admins (`/console`)
@@ -139,7 +141,7 @@ docker compose exec backend python manage.py seed_demo
 
 **Password reset emails** are printed in the backend terminal during development.
 
-**Photos:** every demo listing has a matching cover photo (house, townhouse, apartment block, villa with pool or land) and a gallery of related rooms and features (living room, kitchen, bedroom, bathroom, plus the pool where there is one). They are real stock photos from [Unsplash](https://unsplash.com), free under the [Unsplash License](https://unsplash.com/license). They aren't stored in git: the first `seed_demo` run downloads them (about 60 photos, resized to 1600 px) into `backend/listings/stock_photos/`, and later runs work offline. You can also run `python manage.py fetch_stock_photos` first. If a download fails, seeding still finishes, and running it again fills in the gaps.
+**Photos:** every demo listing has a matching cover photo (house, townhouse, apartment block, villa with pool or land) and a gallery of related rooms and features (living room, kitchen, bedroom, bathroom, plus the pool where there is one). They are real stock photos from [Pexels](https://www.pexels.com), free under the [Pexels License](https://www.pexels.com/license/). They aren't stored in git: the first `seed_demo` run downloads them (about 60 photos, resized to 1600 px) into `backend/listings/stock_photos/`, and later runs work offline. You can also run `python manage.py fetch_stock_photos` first. If a download fails, seeding still finishes, and running it again fills in the gaps.
 
 ## Tests and quality checks
 
@@ -162,6 +164,7 @@ Interactive docs: `/api/docs/`. Main endpoints:
 | POST | `/api/auth/password-reset/` · `/password-reset/confirm/` | – | Email a reset link; set a new password |
 | GET, PATCH | `/api/auth/me/` | User | Profile and search preferences |
 | GET, POST | `/api/auth/agent-application/` | User | Check your agent application, or apply |
+| GET, PATCH | `/api/auth/agent-profile/` | Approved agent | Your profile picture (multipart), bio and `remove_photo` |
 | GET | `/api/listings/` | – | Search. Filters: `purpose`, `search`, `state`, `city`, `property_type`, `min_price`, `max_price`, `min_bedrooms`, `amenities=slug,slug`, `realtor`, `bbox=s,w,n,e`, `near=lat,lng` + `radius_km`; plus `ordering` (incl. `distance_km`) and `page_size` (≤100) |
 | GET | `/api/listings/facets/?purpose=` | – | States and areas (with counts) and the price range, for dropdowns and the slider |
 | GET | `/api/listings/{id}/` · `/{id}/similar/` | – | Listing detail (counts a view); up to 4 similar homes |
@@ -170,7 +173,7 @@ Interactive docs: `/api/docs/`. Main endpoints:
 | GET | `/api/listings/mine/` | Agent | Your listings including drafts, with view counts |
 | POST, PATCH, DELETE | `/api/listings/…` | Owning agent or staff | Create or edit (JSON or multipart), delete |
 | POST, DELETE | `/api/listings/{id}/photos/` · `/photos/{photo_id}/` | Owning agent or staff | Gallery photos |
-| GET | `/api/realtors/` · `/api/realtors/{id}/` · `/api/amenities/` | – | Agent profiles with `average_rating` and `review_count`; amenity list |
+| GET | `/api/realtors/` · `/api/realtors/{id}/` · `/api/amenities/` | – | Find an agent: `search`, `area`, `purpose=sale\|rent`, `min_rating`, `ordering=rating\|reviews\|listings\|name\|newest`. Profiles include agency, areas, sale and rent counts, `average_rating` and `review_count`; amenity list |
 | GET, POST | `/api/realtors/{id}/reviews/` | Read: anyone · Write: seekers who contacted the agent | Reviews, star breakdown, `can_review`, your own review / create or update yours (10 per hour) |
 | POST | `/api/realtors/{id}/reviews/{review_id}/reply/` | That agent | Public reply to a review |
 | GET, POST, PATCH | `/api/inquiries/` · `/api/inquiries/{id}/` | User | Your conversations (newest activity first, with `unread_count` and `last_message`) / start one; the agent updates status |
@@ -259,12 +262,14 @@ How a platform like this makes money. Most of these build on data it already sto
 
 ## Roadmap
 
-- Payments (e.g. Paystack in test mode) for subscriptions and featured listings
+- Payments for subscriptions and featured listings (built into the commercial edition with Stripe and Paystack)
+- Owner accounts for private sellers and landlords, deal tracking from viewing to sold or let, and a blog (built into the commercial edition)
+- MLS / IDX listing import for US brokerages, plus privacy, terms and Equal Housing Opportunity pages (built into the commercial edition)
 - Saved searches with email alerts for new matches
 - Viewing appointment booking with agent calendars
 - Image uploads to S3-compatible storage with automatic thumbnails
 - Response-time badges for agents
-- Production deployment (Daphne/Uvicorn + Nginx + Redis) with a live demo link
+- Production deployment with Redis for several server processes
 
 ## Licence
 

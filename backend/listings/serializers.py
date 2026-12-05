@@ -71,6 +71,55 @@ class RealtorSerializer(serializers.ModelSerializer):
         return bool(user and user.is_authenticated and obj.user_id == user.id)
 
 
+class AgentDirectorySerializer(RealtorSerializer):
+    """
+    Public agent profile for the "Find an agent" directory and the agent page: contact
+    details, ratings, agency, how long they've been on the site, what they list and where.
+    """
+
+    agency_name = serializers.SerializerMethodField()
+    sale_count = serializers.IntegerField(read_only=True, required=False)
+    rent_count = serializers.IntegerField(read_only=True, required=False)
+    areas = serializers.SerializerMethodField()
+
+    class Meta(RealtorSerializer.Meta):
+        fields = [
+            *RealtorSerializer.Meta.fields,
+            "agency_name",
+            "hired_on",
+            "sale_count",
+            "rent_count",
+            "areas",
+        ]
+
+    def get_agency_name(self, obj) -> str:
+        application = getattr(obj.user, "agent_application", None) if obj.user_id else None
+        return application.agency_name if application else ""
+
+    def get_areas(self, obj) -> list[str]:
+        """Up to 5 areas the agent has published listings in, busiest first."""
+        areas = self.context.get("agent_areas")
+        if areas is None:
+            areas = agent_areas(Realtor.objects.filter(pk=obj.pk))
+        return areas.get(obj.pk, [])
+
+
+def agent_areas(realtors, limit: int = 5) -> dict[int, list[str]]:
+    """{realtor id: ["City, Region", ...]} from published listings, in one query."""
+    rows = (
+        Listing.objects.filter(realtor__in=realtors, is_published=True)
+        .values("realtor_id", "city", "state")
+        .annotate(n=Count("id"))
+        .order_by("realtor_id", "-n", "city")
+    )
+    areas: dict[int, list[str]] = {}
+    for row in rows:
+        places = areas.setdefault(row["realtor_id"], [])
+        if len(places) < limit:
+            places.append(", ".join(part for part in (row["city"], row["state"]) if part))
+    return areas
+
+
 class ListingPhotoSerializer(serializers.ModelSerializer):
     class Meta:
         model = ListingPhoto

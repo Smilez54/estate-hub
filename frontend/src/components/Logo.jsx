@@ -11,7 +11,7 @@ export default function Logo({ size = 32, animated = false, light = false, showT
         animate: { pathLength: 1, opacity: 1 },
       }
     : {};
-  const ink = light ? "#ffffff" : "#0f766e";
+  const ink = light ? "#ffffff" : "#1f3d5c";
 
   return (
     <span className={`logo ${light ? "logo--light" : ""}`}>
@@ -20,7 +20,7 @@ export default function Logo({ size = 32, animated = false, light = false, showT
           width="64"
           height="64"
           rx="16"
-          fill={light ? "rgba(255,255,255,0.12)" : "#0f766e"}
+          fill={light ? "rgba(255,255,255,0.12)" : "#1f3d5c"}
           {...(animated && {
             initial: { scale: 0.6, opacity: 0 },
             animate: { scale: 1, opacity: 1 },

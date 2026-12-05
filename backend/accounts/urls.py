@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     AgentApplicationView,
+    AgentProfileView,
     LoginView,
     LogoutView,
     MeView,
@@ -24,4 +25,5 @@ urlpatterns = [
         name="password_reset_confirm",
     ),
     path("agent-application/", AgentApplicationView.as_view(), name="agent_application"),
+    path("agent-profile/", AgentProfileView.as_view(), name="agent_profile"),
 ]

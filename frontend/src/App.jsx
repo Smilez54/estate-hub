@@ -7,6 +7,7 @@ import { LiveNotifications } from "./notifications";
 import { hasBeenWelcomed, page } from "./motion";
 import AgentOnboarding from "./pages/AgentOnboarding";
 import AgentProfile from "./pages/AgentProfile";
+import FindAgents from "./pages/FindAgents";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Saved from "./pages/Saved";
@@ -80,6 +81,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/listings/:id" element={<ListingDetail />} />
+            <Route path="/agents" element={<FindAgents />} />
             <Route path="/agents/:id" element={<AgentProfile />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />

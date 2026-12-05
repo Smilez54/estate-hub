@@ -4,9 +4,11 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.mail import send_mail
+from django.http import Http404
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from rest_framework import generics, permissions, serializers, status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
@@ -16,6 +18,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .models import AgentApplication
 from .serializers import (
     AgentApplicationSerializer,
+    AgentProfileSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RegisterSerializer,
@@ -60,6 +63,24 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class AgentProfileView(generics.RetrieveUpdateAPIView):
+    """
+    An approved agent's own profile: picture and bio. Accepts JSON or a multipart upload for
+    the picture. 404 for non-agents.
+    """
+
+    serializer_class = AgentProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        profile = getattr(self.request.user, "realtor_profile", None)
+        if profile is None:
+            raise Http404
+        return profile
 
 
 class AgentApplicationView(generics.RetrieveAPIView, generics.CreateAPIView):

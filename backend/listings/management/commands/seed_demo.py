@@ -31,6 +31,8 @@ from listings.demo_data import (
 )
 from listings.models import Amenity, Listing, ListingPhoto, Realtor, Review, SavedListing
 
+DEMO_AGENCY = "Demo Realty Group"  # shown on agent cards and profiles
+
 
 class Command(BaseCommand):
     help = "Load demo agents, listings with stock photos, an admin, buyers, a chat and reviews."
@@ -105,6 +107,7 @@ class Command(BaseCommand):
                 user=user,
                 defaults={
                     "full_name": realtor.name,
+                    "agency_name": DEMO_AGENCY,
                     "license_number": licence,
                     "phone": phone,
                     "city": first_city,

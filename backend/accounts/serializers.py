@@ -2,6 +2,9 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from listings.models import Realtor
+from listings.validators import validate_image_size
+
 from .models import AgentApplication
 
 User = get_user_model()
@@ -97,6 +100,37 @@ class AgentApplicationSerializer(serializers.ModelSerializer):
         if len(value) < 4:
             raise serializers.ValidationError("Enter a valid licence or registration number.")
         return value
+
+
+class AgentProfileSerializer(serializers.ModelSerializer):
+    """
+    What an approved agent edits about themselves: profile picture and short bio (shown on
+    their public profile, in the agent directory and next to their listings).
+    Send `remove_photo=true` to go back to initials.
+    """
+
+    remove_photo = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    class Meta:
+        model = Realtor
+        fields = ["id", "name", "photo", "bio", "remove_photo"]
+        read_only_fields = ["id", "name"]
+        extra_kwargs = {
+            "photo": {"validators": [validate_image_size], "required": False},
+            "bio": {"max_length": 1000},
+        }
+
+    def validate_bio(self, value: str) -> str:
+        return value.strip()
+
+    def update(self, instance, validated_data):
+        remove = validated_data.pop("remove_photo", False)
+        new_photo = validated_data.get("photo")
+        if (remove or new_photo) and instance.photo:
+            instance.photo.delete(save=False)  # don't leave the old file behind
+        if remove and not new_photo:
+            validated_data["photo"] = ""
+        return super().update(instance, validated_data)
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):

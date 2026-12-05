@@ -1,8 +1,110 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { initials } from "../components/AgentCard";
 import { formatDate, formatPrice } from "../format";
+import { checkImage } from "../listingForm";
 import { useRealtime } from "../realtime";
+
+/**
+ * The agent's public profile: picture and short bio. Shown on their
+ * profile page, in "Find an agent" and next to their listings.
+ */
+function ProfilePanel() {
+  const [profile, setProfile] = useState(null);
+  const [bio, setBio] = useState("");
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState({ text: "", error: false });
+
+  const load = (data) => {
+    setProfile(data);
+    setBio(data.bio || "");
+  };
+  useEffect(() => {
+    api.agentProfile().then(load).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!file) return setPreview("");
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  if (!profile) return null;
+
+  const pick = (event) => {
+    const chosen = event.target.files[0];
+    event.target.value = "";
+    if (!chosen) return;
+    const problem = checkImage(chosen);
+    if (problem) return setMessage({ text: problem, error: true });
+    setMessage({ text: "", error: false });
+    setFile(chosen);
+  };
+
+  const send = async (body, done) => {
+    setBusy(true);
+    setMessage({ text: "", error: false });
+    try {
+      load(await api.updateAgentProfile(body));
+      setFile(null);
+      setMessage({ text: done, error: false });
+    } catch (err) {
+      setMessage({ text: err.message, error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = (event) => {
+    event.preventDefault();
+    const body = new FormData();
+    body.append("bio", bio.trim());
+    if (file) body.append("photo", file);
+    send(body, "Profile saved");
+  };
+
+  const photo = preview || profile.photo;
+  const changed = Boolean(file) || bio.trim() !== (profile.bio || "");
+
+  return (
+    <form className="panel profile-panel" onSubmit={save}>
+      <div className="profile-panel__photo">
+        {photo ? (
+          <img src={photo} alt="Your profile picture" className="profile-panel__avatar" />
+        ) : (
+          <span className="profile-panel__avatar agent__avatar--initials">{initials(profile.name)}</span>
+        )}
+        <label className="button-outline profile-panel__upload">
+          {profile.photo || file ? "Change picture" : "Add picture"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} disabled={busy} hidden />
+        </label>
+        {profile.photo && !file && (
+          <button type="button" className="link-button danger small" disabled={busy} onClick={() => send({ remove_photo: true }, "Picture removed")}>
+            Remove
+          </button>
+        )}
+      </div>
+
+      <div className="profile-panel__fields">
+        <h2>Your agent profile</h2>
+        <label className="field">
+          <span>About you</span>
+          <textarea rows={3} maxLength={1000} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Areas you cover, languages, what you specialise in…" />
+        </label>
+        <div className="profile-panel__actions">
+          <button type="submit" disabled={busy || !changed}>
+            {busy ? "Saving…" : "Save profile"}
+          </button>
+          <Link to={`/agents/${profile.id}`}>View public profile</Link>
+          {message.text && <span className={message.error ? "error" : "muted small"}>{message.text}</span>}
+        </div>
+      </div>
+    </form>
+  );
+}
 
 export default function MyListings() {
   const [listings, setListings] = useState(null);
@@ -48,6 +150,8 @@ export default function MyListings() {
           + Add property
         </Link>
       </div>
+
+      <ProfilePanel />
 
       {error && <p className="error">{error}</p>}
       {!listings && !error && <p>Loading…</p>}

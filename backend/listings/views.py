@@ -5,6 +5,7 @@ from django.db.models import (
     Avg,
     Case,
     Count,
+    Exists,
     F,
     IntegerField,
     Max,
@@ -19,6 +20,7 @@ from django.db.models.functions import Abs
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -32,14 +34,15 @@ from .geo import parse_point, with_distance
 from .models import Amenity, Listing, Realtor, Review, SavedListing
 from .permissions import IsListingOwnerOrStaff, is_realtor
 from .serializers import (
+    AgentDirectorySerializer,
     AmenitySerializer,
     ListingDetailSerializer,
     ListingListSerializer,
     ListingPhotoSerializer,
-    RealtorSerializer,
     ReportSerializer,
     ReviewReplySerializer,
     ReviewSerializer,
+    agent_areas,
 )
 
 MAX_PHOTOS_PER_LISTING = 12
@@ -261,10 +264,33 @@ class ListingViewSet(viewsets.ModelViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
-    """Agent profiles with ratings. Their listings come from /api/listings/?realtor=<id>."""
+AGENT_ORDERINGS = {
+    # Default: featured agents first, then the best rated.
+    "rating": [
+        F("is_featured").desc(),
+        F("avg_rating").desc(nulls_last=True),
+        F("num_reviews").desc(nulls_last=True),
+        "name",
+    ],
+    "reviews": [F("num_reviews").desc(nulls_last=True), F("avg_rating").desc(nulls_last=True)],
+    "listings": [F("listing_count").desc(), "name"],
+    "name": ["name"],
+    "newest": ["-hired_on", "name"],
+}
 
-    serializer_class = RealtorSerializer
+
+class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Public agent directory ("Find an agent") and agent profiles with ratings.
+    Their listings come from /api/listings/?realtor=<id>.
+
+    List filters: ?search= (name, agency, bio or area), ?area= (city or region they list in),
+    ?purpose=sale|rent (agents with listings of that kind), ?min_rating=1-5, ?is_featured=true,
+    ?ordering=rating|reviews|listings|name|newest.
+    """
+
+    serializer_class = AgentDirectorySerializer
+    filter_backends = [DjangoFilterBackend]  # search and ordering are handled below
     filterset_fields = ["is_featured"]
     pagination_class = None
     throttle_scope = None  # set per action (reviews)
@@ -275,12 +301,65 @@ class RealtorViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self) -> Any:
         visible = Review.objects.filter(realtor=OuterRef("pk"), is_hidden=False).values("realtor")
-        return Realtor.objects.filter(user__isnull=False).annotate(
-            listing_count=Count("listings", filter=Q(listings__is_published=True), distinct=True),
-            # Subqueries keep the rating maths independent of the listings join.
-            avg_rating=Subquery(visible.annotate(a=Avg("rating")).values("a")[:1]),
-            num_reviews=Subquery(visible.annotate(n=Count("id")).values("n")[:1]),
+        published = Q(listings__is_published=True)
+        qs = (
+            Realtor.objects.filter(user__isnull=False, user__is_active=True)
+            .select_related("user__agent_application")
+            .annotate(
+                listing_count=Count("listings", filter=published, distinct=True),
+                sale_count=Count(
+                    "listings", filter=published & Q(listings__purpose="sale"), distinct=True
+                ),
+                rent_count=Count(
+                    "listings", filter=published & Q(listings__purpose="rent"), distinct=True
+                ),
+                # Subqueries keep the rating maths independent of the listings join.
+                avg_rating=Subquery(visible.annotate(a=Avg("rating")).values("a")[:1]),
+                num_reviews=Subquery(visible.annotate(n=Count("id")).values("n")[:1]),
+            )
         )
+        if self.action == "list":
+            qs = self._filter_directory(qs, self.request.query_params)
+        return qs
+
+    @staticmethod
+    def _filter_directory(qs, params):
+        own_listings = Listing.objects.filter(realtor=OuterRef("pk"), is_published=True)
+
+        search = params.get("search", "").strip()
+        if search:
+            in_area = own_listings.filter(Q(city__icontains=search) | Q(state__icontains=search))
+            qs = qs.filter(
+                Q(name__icontains=search)
+                | Q(bio__icontains=search)
+                | Q(user__agent_application__agency_name__icontains=search)
+                | Exists(in_area)
+            )
+
+        area = params.get("area", "").strip()
+        if area:
+            qs = qs.filter(
+                Exists(own_listings.filter(Q(city__iexact=area) | Q(state__iexact=area)))
+            )
+
+        purpose = params.get("purpose", "")
+        if purpose in {"sale", "rent"}:
+            qs = qs.filter(Exists(own_listings.filter(purpose=purpose)))
+
+        try:
+            min_rating = float(params.get("min_rating", 0))
+        except ValueError:
+            min_rating = 0
+        if min_rating > 0:
+            qs = qs.filter(avg_rating__gte=min_rating)
+
+        ordering = AGENT_ORDERINGS.get(params.get("ordering", ""), AGENT_ORDERINGS["rating"])
+        return qs.order_by(*ordering)
+
+    def list(self, request, *args, **kwargs):
+        realtors = list(self.filter_queryset(self.get_queryset()))
+        context = {**self.get_serializer_context(), "agent_areas": agent_areas(realtors)}
+        return Response(AgentDirectorySerializer(realtors, many=True, context=context).data)
 
     @staticmethod
     def _can_review(user, realtor) -> bool:

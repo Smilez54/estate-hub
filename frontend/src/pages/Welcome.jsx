@@ -130,13 +130,9 @@ export default function Welcome() {
               <Logo size={72} animated light showText={false} />
             </motion.div>
             <motion.p className="welcome__eyebrow" variants={fadeUp}>
-              EstateHub · United States
+              EstateHub
             </motion.p>
-            <motion.h1 variants={fadeUp}>
-              Welcome home.
-              <br />
-              <span>Find, list and close faster.</span>
-            </motion.h1>
+            <motion.h1 variants={fadeUp}>Find the right home, with an agent who knows the street.</motion.h1>
             <motion.p className="welcome__lead" variants={fadeUp}>
               Verified agents, real listings and one place to talk to them.
             </motion.p>

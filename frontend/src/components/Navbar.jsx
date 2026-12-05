@@ -48,6 +48,7 @@ function NavLinks({ user, onLogout, unread }) {
       <NavLink to="/" end>
         Listings
       </NavLink>
+      <NavLink to="/agents">Agents</NavLink>
       {user ? (
         <>
           <NavLink to="/saved">Saved</NavLink>

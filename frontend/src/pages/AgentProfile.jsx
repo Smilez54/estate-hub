@@ -2,10 +2,12 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
+import { initials, ratingText } from "../components/AgentCard";
 import AgentReviews from "../components/AgentReviews";
 import { MailIcon, PhoneIcon } from "../components/Icons";
 import { Stars } from "../components/Stars";
 import ListingCard from "../components/ListingCard";
+import { formatDate } from "../format";
 import { fadeUp, stagger } from "../motion";
 import { useRealtime } from "../realtime";
 import useTitle from "../useTitle";
@@ -30,28 +32,35 @@ export default function AgentProfile() {
       .then((data) => setListings(data.results))
       .catch(() => setListings([]));
   }, [id, tick]);
-  useRealtime("listing.changed", () => setTick((t) => t + 1));
+  useRealtime("listing.changed", () => {
+    setTick((t) => t + 1);
+    loadAgent(); // counts and areas
+  });
 
   if (error) return <p className="error">{error}</p>;
   if (!agent) return <div className="skeleton skeleton--title" />;
 
-  const initials = agent.name.split(" ").map((p) => p[0]).slice(0, 2).join("");
+  const facts = [
+    ["Agency", agent.agency_name || "Independent agent"],
+    ["On the site since", agent.hired_on && formatDate(agent.hired_on)],
+    ["For sale", agent.sale_count ?? null],
+    ["For rent", agent.rent_count ?? null],
+    ["Areas", agent.areas?.length ? agent.areas.join(" · ") : ""],
+  ].filter((fact) => fact && fact[1] !== "" && fact[1] != null);
   return (
     <motion.div variants={stagger(0.08)} initial="initial" animate="animate" className="agent-profile">
       <motion.section variants={fadeUp} className="agent-hero">
         {agent.photo ? (
           <img className="agent-hero__avatar" src={agent.photo} alt="" />
         ) : (
-          <span className="agent-hero__avatar agent__avatar--initials">{initials}</span>
+          <span className="agent-hero__avatar agent__avatar--initials">{initials(agent.name)}</span>
         )}
         <div className="agent-hero__text">
           <p className="eyebrow">Verified agent{agent.is_featured ? " · Featured" : ""}</p>
           <h1>{agent.name}</h1>
           <a href="#reviews" className="agent-hero__rating">
             <Stars value={agent.average_rating || 0} />
-            <span className="small">
-              {agent.review_count ? `${agent.average_rating} · ${agent.review_count} review${agent.review_count === 1 ? "" : "s"}` : "No reviews yet"}
-            </span>
+            <span className="small">{ratingText(agent)}</span>
           </a>
           {agent.bio && <p className="muted">{agent.bio}</p>}
           <div className="agent__actions agent__actions--inline">
@@ -69,6 +78,17 @@ export default function AgentProfile() {
         </div>
       </motion.section>
 
+      {facts.length > 0 && (
+        <motion.dl variants={fadeUp} className="agent-facts">
+          {facts.map(([term, value]) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </motion.dl>
+      )}
+
       <motion.h2 variants={fadeUp}>Listings by {agent.name.split(" ")[0]}</motion.h2>
       {listings?.length === 0 && <p className="muted">No active listings right now.</p>}
       <motion.div className="grid" variants={stagger(0.06)}>
@@ -81,8 +101,9 @@ export default function AgentProfile() {
       <div id="reviews">
         <AgentReviews agent={agent} onRatingChanged={loadAgent} />
       </div>
-      <p>
-        <Link to="/">← All listings</Link>
+      <p className="agent-profile__links">
+        <Link to="/agents">← All agents</Link>
+        <Link to="/">Browse all listings</Link>
       </p>
     </motion.div>
   );
